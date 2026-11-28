@@ -25,7 +25,7 @@ import { FicheParticipantASaisir, ParticipantInfosModal } from '@/components/tic
 import { initierPaiementMobile, initierPaiementVisa, verifierPaiementEnBoucle, type PaiementMobileData } from '@/lib/services/paiements';
 import { creerTransaction, type CreerTransactionData } from '@/lib/services/transactions';
 import { checkWhatsAppNumber } from '@/lib/services/whatsapp';
-import PhoneNumberInput from '@/components/ui/PhoneNumberInput';
+import PhoneNumberInput, { estNumeroTelephoneValide } from '@/components/ui/PhoneNumberInput';
 import PaymentProgressBar from '@/components/ui/PaymentProgressBar';
 import PaymentCountdown from '@/components/ui/PaymentCountdown';
 import { ToastContainer } from '@/components/ui/Toast';
@@ -316,7 +316,7 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
     };
   }, []);
 
-  // Vérifier le numéro WhatsApp quand il est valide
+  // Vérifier le numéro WhatsApp quand il est valide (information seulement, ne bloque pas la commande)
   useEffect(() => {
     const verifyWhatsApp = async () => {
       if (isPhoneValid && deliveryAddress.phone) {
@@ -327,13 +327,9 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
         try {
           const result = await checkWhatsAppNumber(deliveryAddress.phone);
           setWhatsAppExists(result.existsWhatsapp);
-
-          if (!result.existsWhatsapp) {
-            setWhatsAppError('Ce numéro n\'est pas enregistré sur WhatsApp');
-          }
         } catch (error) {
-          setWhatsAppError('Impossible de vérifier le numéro');
-          setWhatsAppExists(false);
+          // Vérification indisponible : on ne conclut rien sur le numéro
+          setWhatsAppError('Vérification WhatsApp indisponible. Vous pouvez continuer.');
         } finally {
           setIsCheckingWhatsApp(false);
         }
@@ -437,7 +433,7 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
         deliveryAddress.address.trim() !== '' &&
         deliveryAddress.city.trim() !== '';
 
-    const isWhatsAppValid = whatsAppExists === true && !isCheckingWhatsApp;
+    const isContactPhoneValid = estNumeroTelephoneValide(deliveryAddress.phone);
     const isPaymentSelected = selectedPayment !== null;
     const isPaymentPhoneValid = selectedPayment === 'visa' || (
       paymentPhone.length === 9 &&
@@ -449,7 +445,7 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
       ? turnstileToken !== null
       : true;
 
-    return isAddressComplete && isWhatsAppValid && isPaymentSelected && isPaymentPhoneValid && isCommuneSelected && isTurnstileValid;
+    return isAddressComplete && isContactPhoneValid && isPaymentSelected && isPaymentPhoneValid && isCommuneSelected && isTurnstileValid;
   };
 
   // Génère le message approprié pour le bouton selon l'état de validation
@@ -463,11 +459,8 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
     if (!isEventOnlyCart && !deliveryAddress.address) {
       return 'Complétez votre adresse de livraison';
     }
-    if (isCheckingWhatsApp) {
-      return 'Vérification du numéro WhatsApp...';
-    }
-    if (whatsAppExists !== true) {
-      return 'Numéro WhatsApp requis';
+    if (!estNumeroTelephoneValide(deliveryAddress.phone)) {
+      return 'Numéro WhatsApp incomplet';
     }
     if (!isEventOnlyCart && !deliveryAddress.city) {
       return 'Sélectionnez une commune pour continuer';
@@ -1209,12 +1202,12 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
                       </div>
                     )}
 
-                    {!isCheckingWhatsApp && whatsAppExists === false && (
-                      <div className="flex items-center text-[12.5px] text-red-600">
-                        <svg className="mr-1.5 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    {!isCheckingWhatsApp && (whatsAppExists === false || whatsAppError) && (
+                      <div className="flex items-start text-[12.5px] text-amber-600">
+                        <svg className="mr-1.5 mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                         </svg>
-                        {whatsAppError || 'Numéro non enregistré sur WhatsApp'}
+                        {whatsAppError || 'Ce numéro ne semble pas être sur WhatsApp. Vérifiez-le : le suivi de commande y est envoyé.'}
                       </div>
                     )}
                   </div>
