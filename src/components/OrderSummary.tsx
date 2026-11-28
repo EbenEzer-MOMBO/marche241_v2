@@ -318,6 +318,9 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
 
   // Vérifier le numéro WhatsApp quand il est valide (information seulement, ne bloque pas la commande)
   useEffect(() => {
+    // Numéro modifié entre-temps : la réponse en cours ne le concerne plus
+    let perime = false;
+
     const verifyWhatsApp = async () => {
       if (isPhoneValid && deliveryAddress.phone) {
         setIsCheckingWhatsApp(true);
@@ -326,12 +329,12 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
 
         try {
           const result = await checkWhatsAppNumber(deliveryAddress.phone);
-          setWhatsAppExists(result.existsWhatsapp);
+          if (!perime) setWhatsAppExists(result.existsWhatsapp);
         } catch (error) {
           // Vérification indisponible : on ne conclut rien sur le numéro
-          setWhatsAppError('Vérification WhatsApp indisponible. Vous pouvez continuer.');
+          if (!perime) setWhatsAppError('Vérification WhatsApp indisponible. Vous pouvez continuer.');
         } finally {
-          setIsCheckingWhatsApp(false);
+          if (!perime) setIsCheckingWhatsApp(false);
         }
       } else {
         setWhatsAppExists(null);
@@ -344,7 +347,10 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
       verifyWhatsApp();
     }, 500);
 
-    return () => clearTimeout(timer);
+    return () => {
+      perime = true;
+      clearTimeout(timer);
+    };
   }, [deliveryAddress.phone, isPhoneValid]);
 
   const subtotal = Number(totalPrix) || 0;
@@ -1207,7 +1213,9 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
                         <svg className="mr-1.5 mt-0.5 h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
                         </svg>
-                        {whatsAppError || 'Ce numéro ne semble pas être sur WhatsApp. Vérifiez-le : le suivi de commande y est envoyé.'}
+                        {whatsAppError || (isEventOnlyCart
+                          ? 'Ce numéro ne semble pas être sur WhatsApp. Vérifiez-le ou ajoutez un e-mail pour recevoir vos billets.'
+                          : 'Ce numéro ne semble pas être sur WhatsApp. Vérifiez-le : le suivi de commande y est envoyé.')}
                       </div>
                     )}
                   </div>
