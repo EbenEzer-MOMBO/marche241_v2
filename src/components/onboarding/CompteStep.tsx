@@ -6,7 +6,6 @@ import Script from 'next/script';
 import PhoneNumberInput from '@/components/ui/PhoneNumberInput';
 import { useAuth } from '@/hooks/useAuth';
 import { ToastContainer } from '@/components/ui/Toast';
-import { checkWhatsAppNumber } from '@/lib/services/whatsapp';
 import { setPendingOnboardingEmail } from '@/lib/onboarding/storage';
 
 export const CompteStep = () => {
@@ -18,9 +17,6 @@ export const CompteStep = () => {
   });
   const [error, setError] = useState('');
   const [isPhoneValid, setIsPhoneValid] = useState(false);
-  const [isCheckingWhatsApp, setIsCheckingWhatsApp] = useState(false);
-  const [whatsAppExists, setWhatsAppExists] = useState<boolean | null>(null);
-  const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
   const router = useRouter();
   const { inscrire, isLoading: authLoading, toasts, removeToast } = useAuth();
 
@@ -81,38 +77,6 @@ export const CompteStep = () => {
     };
   }, []);
 
-  useEffect(() => {
-    const verifyWhatsApp = async () => {
-      if (isPhoneValid && formData.telephone) {
-        setIsCheckingWhatsApp(true);
-        setWhatsAppError(null);
-        setWhatsAppExists(null);
-
-        try {
-          const result = await checkWhatsAppNumber(formData.telephone);
-          setWhatsAppExists(result.existsWhatsapp);
-          if (!result.existsWhatsapp) {
-            setWhatsAppError("Ce numéro n'est pas enregistré sur WhatsApp");
-          }
-        } catch {
-          setWhatsAppError('Impossible de vérifier le numéro');
-          setWhatsAppExists(false);
-        } finally {
-          setIsCheckingWhatsApp(false);
-        }
-      } else {
-        setWhatsAppExists(null);
-        setWhatsAppError(null);
-      }
-    };
-
-    const timer = setTimeout(() => {
-      verifyWhatsApp();
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [formData.telephone, isPhoneValid]);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
@@ -138,11 +102,6 @@ export const CompteStep = () => {
 
     if (!isFormValid()) {
       setError('Veuillez remplir tous les champs requis');
-      return;
-    }
-
-    if (!whatsAppExists) {
-      setError('Le numéro doit être enregistré sur WhatsApp pour créer un compte');
       return;
     }
 
@@ -208,19 +167,6 @@ export const CompteStep = () => {
               className="w-full"
               onValidationChange={setIsPhoneValid}
             />
-            {isPhoneValid && (
-              <div className="mt-2">
-                {isCheckingWhatsApp && (
-                  <p className="text-sm text-gray-600">Vérification du numéro WhatsApp...</p>
-                )}
-                {!isCheckingWhatsApp && whatsAppExists === true && (
-                  <p className="text-sm text-green-600">Numéro WhatsApp vérifié</p>
-                )}
-                {!isCheckingWhatsApp && whatsAppExists === false && (
-                  <p className="text-sm text-red-600">{whatsAppError || 'Numéro non enregistré sur WhatsApp'}</p>
-                )}
-              </div>
-            )}
           </div>
 
           <div>
@@ -269,7 +215,7 @@ export const CompteStep = () => {
 
           <button
             type="submit"
-            disabled={authLoading || !isFormValid() || !whatsAppExists || isCheckingWhatsApp}
+            disabled={authLoading || !isFormValid()}
             className="flex w-full items-center justify-center rounded-lg bg-black px-4 py-3 text-sm font-medium text-white hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {authLoading ? 'Création en cours...' : 'Continuer vers la vérification'}
