@@ -6,7 +6,6 @@ import Image from 'next/image';
 import { useAuth } from '@/hooks/useAuth';
 import { ToastContainer } from '@/components/ui/Toast';
 import PhoneNumberInput from '@/components/ui/PhoneNumberInput';
-import { checkWhatsAppNumber } from '@/lib/services/whatsapp';
 import { useAssetMarque } from '@/components/AssetsMarqueProvider';
 import { Fingerprint } from 'lucide-react';
 
@@ -21,9 +20,6 @@ function LoginContent() {
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [isPhoneValid, setIsPhoneValid] = useState(false);
-  const [isCheckingWhatsApp, setIsCheckingWhatsApp] = useState(false);
-  const [whatsAppExists, setWhatsAppExists] = useState<boolean | null>(null);
-  const [whatsAppError, setWhatsAppError] = useState<string | null>(null);
   const [sessionExpiredMessage, setSessionExpiredMessage] = useState<string | null>(null);
   const { demanderCode, connecterPasskey, isLoading, error, toasts, removeToast } = useAuth();
   const router = useRouter();
@@ -83,47 +79,8 @@ function LoginContent() {
     };
   }, [loginMethod, autofillArme]);
 
-  // Vérifier le numéro WhatsApp quand il est valide
-  useEffect(() => {
-    const verifyWhatsApp = async () => {
-      if (isPhoneValid && phone && loginMethod === 'whatsapp') {
-        setIsCheckingWhatsApp(true);
-        setWhatsAppError(null);
-        setWhatsAppExists(null);
-
-        try {
-          const result = await checkWhatsAppNumber(phone);
-          setWhatsAppExists(result.existsWhatsapp);
-          
-          if (!result.existsWhatsapp) {
-            setWhatsAppError('Ce numéro n\'est pas enregistré sur WhatsApp');
-          }
-        } catch (error) {
-          setWhatsAppError('Impossible de vérifier le numéro');
-          setWhatsAppExists(false);
-        } finally {
-          setIsCheckingWhatsApp(false);
-        }
-      } else {
-        setWhatsAppExists(null);
-        setWhatsAppError(null);
-      }
-    };
-
-    // Debounce pour éviter trop de requêtes
-    const timer = setTimeout(() => {
-      verifyWhatsApp();
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [phone, isPhoneValid, loginMethod]);
-
   const handleWhatsAppSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!whatsAppExists) {
-      return;
-    }
 
     // Effacer le message d'expiration lors de la soumission
     setSessionExpiredMessage(null);
@@ -310,36 +267,6 @@ function LoginContent() {
                   required
                   className="w-full"
                 />
-                
-                {/* Statut de vérification WhatsApp */}
-                {isPhoneValid && (
-                  <div className="mt-2">
-                    {isCheckingWhatsApp && (
-                      <div className="flex items-center text-sm text-gray-600">
-                        <div className="animate-spin mr-2 h-4 w-4 border-2 border-gray-400 border-t-transparent rounded-full"></div>
-                        Vérification du numéro WhatsApp...
-                      </div>
-                    )}
-                    
-                    {!isCheckingWhatsApp && whatsAppExists === true && (
-                      <div className="flex items-center text-sm text-green-600">
-                        <svg className="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        Numéro WhatsApp vérifié ✓
-                      </div>
-                    )}
-                    
-                    {!isCheckingWhatsApp && whatsAppExists === false && (
-                      <div className="flex items-center text-sm text-red-600">
-                        <svg className="h-5 w-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {whatsAppError || 'Numéro non enregistré sur WhatsApp'}
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
 
               {error && (
@@ -350,7 +277,7 @@ function LoginContent() {
 
               <button
                 type="submit"
-                disabled={isLoading || !isPhoneValid || !whatsAppExists || isCheckingWhatsApp}
+                disabled={isLoading || !isPhoneValid}
                 className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-black hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {isLoading ? (
