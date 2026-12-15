@@ -230,13 +230,13 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
       {/* Header */}
-      <div className="relative flex items-center justify-between gap-1 p-4 border-b border-gray-200">
+      <div className="flex items-center justify-between p-4 border-b border-gray-200">
         {!isCollapsed && (
           <a
             href={`/${boutique.slug}?preview=1`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex min-w-0 flex-1 items-center p-3 rounded-lg hover:bg-gray-50 transition-colors group cursor-pointer"
+            className="flex items-center p-3 rounded-lg hover:bg-gray-50 transition-colors group cursor-pointer"
           >
             {boutique.logo ? (
               <div className="relative h-10 w-10 rounded-lg overflow-hidden flex-shrink-0 mr-3 bg-gray-100">
@@ -286,8 +286,6 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
           <Store className="h-10 w-10 text-black mx-auto" />
         )}
         
-        <BoutiqueSwitcher boutique={boutique} isCollapsed={isCollapsed} />
-        
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}
           className="hidden lg:block p-1.5 rounded-lg hover:bg-gray-100 transition-colors flex-shrink-0"
@@ -298,6 +296,11 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
             <ChevronLeft className="h-5 w-5 text-gray-500" />
           )}
         </button>
+      </div>
+
+      {/* Sélecteur de boutique */}
+      <div className="relative shrink-0 border-b border-gray-200 p-2">
+        <BoutiqueSwitcher boutique={boutique} isCollapsed={isCollapsed} />
       </div>
 
       {/* Zone scrollable : tout le corps sous l'en-tête sur mobile ; à partir de lg, scroll uniquement sur la nav */}

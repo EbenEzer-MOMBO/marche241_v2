@@ -78,8 +78,8 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
   const limiteAtteinte = limite !== null && boutiques !== null && boutiques.length >= limite;
 
   return (
-    // Pas de `relative` : le panneau se positionne par rapport à l'en-tête de la sidebar
-    <div ref={conteneur} className="flex-shrink-0">
+    // Pas de `relative` : le panneau se positionne par rapport au bloc parent (ligne du sélecteur dans la sidebar)
+    <div ref={conteneur}>
       <button
         type="button"
         onClick={() => {
@@ -91,9 +91,12 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
         aria-expanded={ouvert}
         aria-label="Changer de boutique"
         title="Changer de boutique"
-        className="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900"
+        className={`flex w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 ${
+          isCollapsed ? 'justify-center' : ''
+        }`}
       >
-        <ChevronsUpDown className="h-5 w-5" />
+        <ChevronsUpDown className={`h-5 w-5 flex-shrink-0 ${isCollapsed ? '' : 'mr-3'}`} />
+        {!isCollapsed && <span className="truncate">Changer de boutique</span>}
       </button>
 
       {ouvert && (
