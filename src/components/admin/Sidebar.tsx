@@ -35,6 +35,7 @@ import { useToast } from '@/hooks/useToast';
 import { useGuide } from '@/hooks/useGuide';
 import { DEGRADE_META, DEGRADE_META_CLAIR, TEXTE_META } from '@/components/admin/boost/styles';
 import { ToastContainer } from '@/components/ui/Toast';
+import BoutiqueSwitcher from '@/components/admin/BoutiqueSwitcher';
 
 interface SidebarProps {
   boutique: BoutiqueData;
@@ -295,6 +296,11 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
             <ChevronLeft className="h-5 w-5 text-gray-500" />
           )}
         </button>
+      </div>
+
+      {/* Sélecteur de boutique */}
+      <div className="relative shrink-0 border-b border-gray-200 p-2">
+        <BoutiqueSwitcher boutique={boutique} isCollapsed={isCollapsed} />
       </div>
 
       {/* Zone scrollable : tout le corps sous l'en-tête sur mobile ; à partir de lg, scroll uniquement sur la nav */}
