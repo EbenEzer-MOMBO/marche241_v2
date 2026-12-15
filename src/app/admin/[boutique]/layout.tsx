@@ -1,4 +1,5 @@
 import { Metadata, Viewport } from 'next';
+import ReinitialiserParBoutique from '@/components/admin/ReinitialiserParBoutique';
 
 export const viewport: Viewport = {
   themeColor: '#ffffff',
@@ -35,5 +36,5 @@ export default function AdminBoutiqueLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <>{children}</>;
+  return <ReinitialiserParBoutique>{children}</ReinitialiserParBoutique>;
 }

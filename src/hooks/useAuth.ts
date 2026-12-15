@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { demanderCodeVerification, verifierCode, inscrireVendeur, getBoutiquesVendeur, loginWithPasskey, DemanderCodeData, VerifierCodeData, InscriptionData, BoutiqueData, VerifierCodeResponse } from '@/lib/services/auth';
+import { demanderCodeVerification, verifierCode, inscrireVendeur, getMesBoutiques, loginWithPasskey, DemanderCodeData, VerifierCodeData, InscriptionData, BoutiqueData, VerifierCodeResponse } from '@/lib/services/auth';
 import { clearAuthTokenCookie, persistAuthTokenCookie } from '@/lib/auth-cookie';
 import { clearPendingOnboardingEmail, isOnboardingActive, markOnboardingActive } from '@/lib/onboarding/storage';
 import { useToast } from './useToast';
 import { ecrireStockageLocal } from '@/lib/utils/stockage-local';
 import { purgerBrouillonsProduitBase64 } from '@/lib/utils/product-draft';
+import { choisirBoutiqueActive, slugDepuisChemin } from '@/lib/utils/boutique-active';
 
 interface AuthUser {
   id: string;
@@ -25,7 +26,8 @@ interface UseAuthReturn {
   verifier: (data: VerifierCodeData) => Promise<boolean>;
   connecterPasskey: (email?: string, options?: { autofill?: boolean }) => Promise<boolean | null>;
   inscrire: (data: InscriptionData, captchaToken?: string) => Promise<{ success: boolean; email?: string }>;
-  verifierBoutique: () => Promise<BoutiqueData | null>;
+  /** Boutique active : celle du slug demandé (par défaut celui de l'URL), sinon la dernière utilisée, sinon la première. */
+  verifierBoutique: (slugSouhaite?: string) => Promise<BoutiqueData | null>;
   updateUser: (userData: Partial<AuthUser>) => void;
   logout: () => void;
   toasts: any[];
@@ -266,28 +268,32 @@ export function useAuth(): UseAuthReturn {
     }
   };
 
-  const verifierBoutique = useCallback(async (): Promise<BoutiqueData | null> => {
+  const verifierBoutique = useCallback(async (slugSouhaite?: string): Promise<BoutiqueData | null> => {
     if (!user?.id) {
       console.log('❌ Utilisateur non authentifié pour vérification boutique');
       throw new Error('Utilisateur non authentifié');
     }
 
-    console.log('🔍 Vérification boutique pour utilisateur ID:', user.id);
-    
     try {
-      const response = await getBoutiquesVendeur(parseInt(user.id));
-      console.log('📡 Réponse API getBoutiquesVendeur:', response);
-      
+      const response = await getMesBoutiques();
+
       if (response.boutiques && response.boutiques.length > 0) {
-        console.log('✅ Boutiques trouvées:', response.boutiques.length);
-        console.log('📋 Première boutique:', response.boutiques[0]);
-        // Stocker la boutique dans le localStorage
-        ecrireStockageLocal('admin_boutique', JSON.stringify(response.boutiques[0]));
-        // Retourner la première boutique (pour l'instant on assume qu'un vendeur n'a qu'une boutique)
-        return response.boutiques[0];
+        const slugUrl = slugSouhaite ?? (typeof window !== 'undefined' ? slugDepuisChemin(window.location.pathname) : null);
+        let idMemorise: number | null = null;
+        try {
+          idMemorise = (JSON.parse(localStorage.getItem('admin_boutique') ?? 'null') as { id?: number } | null)?.id ?? null;
+        } catch {
+          idMemorise = null;
+        }
+
+        const boutique = choisirBoutiqueActive(response.boutiques, slugUrl, idMemorise);
+        if (boutique) {
+          // Mémorise la dernière boutique utilisée (redirections à la connexion)
+          ecrireStockageLocal('admin_boutique', JSON.stringify(boutique));
+        }
+        return boutique;
       }
-      
-      console.log('❌ Aucune boutique trouvée dans la réponse');
+
       // Pas de boutique trouvée - supprimer les données si elles existent
       localStorage.removeItem('admin_boutique');
       return null;

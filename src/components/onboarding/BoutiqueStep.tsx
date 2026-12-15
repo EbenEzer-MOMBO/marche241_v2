@@ -13,7 +13,13 @@ import { markOnboardingActive } from '@/lib/onboarding/storage';
 import { estVilleListe, normaliserVille, VILLES_BOUTIQUE } from '@/lib/villes-gabon';
 import { ecrireStockageLocal } from '@/lib/utils/stockage-local';
 
-export const BoutiqueStep = () => {
+type BoutiqueStepProps = {
+  /** `ajout` : boutique supplémentaire d'un vendeur déjà inscrit (hors parcours d'inscription) */
+  mode?: 'onboarding' | 'ajout';
+};
+
+export const BoutiqueStep = ({ mode = 'onboarding' }: BoutiqueStepProps) => {
+  const estAjout = mode === 'ajout';
   const router = useRouter();
   const searchParams = useSearchParams();
   const isPreview = searchParams.get('preview') === '1';
@@ -41,7 +47,9 @@ export const BoutiqueStep = () => {
         email: prev.email || user.email || '',
         ville: prev.ville || (user.ville ? normaliserVille(user.ville) : ''),
       }));
-      markOnboardingActive(user.id);
+      if (!estAjout) {
+        markOnboardingActive(user.id);
+      }
       const ville = user.ville ? normaliserVille(user.ville) : '';
       if (!ville) {
         return;
@@ -53,7 +61,7 @@ export const BoutiqueStep = () => {
         setVilleAutre((courante) => courante || ville);
       }
     }
-  }, [user]);
+  }, [user, estAjout]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -95,8 +103,13 @@ export const BoutiqueStep = () => {
       const response = await creerBoutique(boutiqueData);
       if (response.success && response.boutique) {
         ecrireStockageLocal('admin_boutique', JSON.stringify(response.boutique));
-        success('Boutique créée', 'Passez à la configuration du paiement.');
-        router.push('/admin/onboarding/paiement');
+        if (estAjout) {
+          success('Boutique créée', `${response.boutique.nom} est prête.`);
+          router.push(`/admin/${response.boutique.slug}`);
+        } else {
+          success('Boutique créée', 'Passez à la configuration du paiement.');
+          router.push('/admin/onboarding/paiement');
+        }
       } else {
         setError(response.message || 'Erreur lors de la création de la boutique');
         showError(response.message || 'Erreur lors de la création de la boutique', 'Création échouée');
@@ -117,7 +130,7 @@ export const BoutiqueStep = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Créer votre boutique</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{estAjout ? 'Ajouter une boutique' : 'Créer votre boutique'}</h1>
         <p className="mt-1 text-gray-600">Ces informations apparaîtront sur votre vitrine.</p>
       </div>
 
@@ -262,6 +275,16 @@ export const BoutiqueStep = () => {
             {isLoading ? 'Création en cours...' : 'Créer ma boutique'}
             <Building2 className="ml-2 h-4 w-4" />
           </button>
+
+          {estAjout && (
+            <button
+              type="button"
+              onClick={() => router.back()}
+              className="flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Annuler
+            </button>
+          )}
         </form>
       </div>
 

@@ -35,6 +35,7 @@ import { useToast } from '@/hooks/useToast';
 import { useGuide } from '@/hooks/useGuide';
 import { DEGRADE_META, DEGRADE_META_CLAIR, TEXTE_META } from '@/components/admin/boost/styles';
 import { ToastContainer } from '@/components/ui/Toast';
+import BoutiqueSwitcher from '@/components/admin/BoutiqueSwitcher';
 
 interface SidebarProps {
   boutique: BoutiqueData;
@@ -229,13 +230,13 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
         isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
       }`}>
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-200">
+      <div className="relative flex items-center justify-between gap-1 p-4 border-b border-gray-200">
         {!isCollapsed && (
           <a
             href={`/${boutique.slug}?preview=1`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center p-3 rounded-lg hover:bg-gray-50 transition-colors group cursor-pointer"
+            className="flex min-w-0 flex-1 items-center p-3 rounded-lg hover:bg-gray-50 transition-colors group cursor-pointer"
           >
             {boutique.logo ? (
               <div className="relative h-10 w-10 rounded-lg overflow-hidden flex-shrink-0 mr-3 bg-gray-100">
@@ -284,6 +285,8 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
         {isCollapsed && !boutique.logo && (
           <Store className="h-10 w-10 text-black mx-auto" />
         )}
+        
+        <BoutiqueSwitcher boutique={boutique} isCollapsed={isCollapsed} />
         
         <button
           onClick={() => setIsCollapsed(!isCollapsed)}

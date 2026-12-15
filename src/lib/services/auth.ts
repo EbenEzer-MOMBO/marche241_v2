@@ -65,6 +65,8 @@ export interface VerifierCodeResponse {
   // Propriétés ajoutées pour la gestion de la boutique
   hasBoutique?: boolean;
   boutique?: BoutiqueData;
+  /** Toutes les boutiques du vendeur (la plus ancienne en premier) */
+  boutiques?: BoutiqueData[];
 }
 
 export interface BoutiqueData {
@@ -101,6 +103,8 @@ export interface BoutiquesListResponse {
   success: boolean;
   message: string;
   boutiques?: BoutiqueData[];
+  /** Nombre maximal de boutiques par vendeur */
+  limite?: number;
 }
 
 export interface CreerBoutiqueData {
@@ -242,44 +246,9 @@ export async function demanderCodeVerification(data: DemanderCodeData): Promise<
  */
 export async function verifierCode(data: VerifierCodeData): Promise<VerifierCodeResponse> {
   try {
+    // L'API renvoie directement le jeton et les boutiques du vendeur (hasBoutique, boutique, boutiques) :
+    // le jeton n'est pas encore stocké ici, une route protégée ne pourrait pas être appelée.
     const response = await api.post<VerifierCodeResponse>('/vendeurs/verification', data);
-    
-    // Attendre que le token soit bien enregistré
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Vérifier que l'authentification est bien établie
-    if (response.token && response.vendeur?.id) {
-      // Vérifier que le token est bien enregistré en essayant de récupérer les boutiques
-      try {
-        console.log('🔍 Tentative de vérification des boutiques...');
-        const boutiquesResponse = await getBoutiquesVendeur(response.vendeur.id);
-        console.log('✅ Réponse des boutiques:', boutiquesResponse);
-        
-        // Ajouter l'information de la boutique à la réponse
-        if (boutiquesResponse.success && boutiquesResponse.boutiques && boutiquesResponse.boutiques.length > 0) {
-          response.hasBoutique = true;
-          response.boutique = boutiquesResponse.boutiques[0];
-        } else {
-          response.hasBoutique = false;
-        }
-      } catch (authError) {
-        console.log('🔄 Première tentative de vérification échouée, nouvelle tentative...');
-        await new Promise(resolve => setTimeout(resolve, 1000));
-        
-        try {
-          const boutiquesRetry = await getBoutiquesVendeur(response.vendeur.id);
-          if (boutiquesRetry.success && boutiquesRetry.boutiques && boutiquesRetry.boutiques.length > 0) {
-            response.hasBoutique = true;
-            response.boutique = boutiquesRetry.boutiques[0];
-          } else {
-            response.hasBoutique = false;
-          }
-        } catch (retryError) {
-          console.error('❌ Échec de la deuxième tentative:', retryError);
-          response.hasBoutique = false;
-        }
-      }
-    }
     
     return response;
   } catch (error: any) {
@@ -302,52 +271,29 @@ export async function verifierCode(data: VerifierCodeData): Promise<VerifierCode
 }
 
 /**
- * Récupérer les boutiques d'un vendeur authentifié
- * @param vendeurId - ID du vendeur
- * @returns Promise<BoutiquesListResponse>
+ * Récupérer les boutiques du vendeur connecté (la plus ancienne en premier)
+ * @returns Promise<BoutiquesListResponse> — `limite` = nombre maximal de boutiques par vendeur
  */
-export async function getBoutiquesVendeur(vendeurId: number): Promise<BoutiquesListResponse> {
-  console.log('🔍 getBoutiquesVendeur appelé avec vendeurId:', vendeurId);
-  
+export async function getMesBoutiques(): Promise<BoutiquesListResponse> {
   try {
-    const response = await api.get<{ success: boolean; boutiques: BoutiqueData[] }>(`/boutiques/vendeur/${vendeurId}`);
-    console.log('📡 Réponse brute de l\'API getBoutiquesVendeur:', response);
-    
-    // L'API retourne déjà la structure avec success et boutiques
-    const result = {
+    const response = await api.get<{ success: boolean; boutiques: BoutiqueData[]; limite?: number }>('/boutiques/mes-boutiques');
+
+    return {
       success: response.success,
       message: response.success ? 'Boutiques récupérées avec succès' : 'Aucune boutique trouvée',
-      boutiques: response.boutiques || []
+      boutiques: response.boutiques || [],
+      limite: response.limite
     };
-    
-    console.log('📊 Résultat formaté getBoutiquesVendeur:', result);
-    return result;
   } catch (error: any) {
-    console.error('🚨 Erreur lors de la récupération des boutiques:', error);
-    console.error('📊 Détails de l\'erreur API:', {
-      message: error.message,
-      status: error.status,
-      response: error.response,
-      url: `/boutiques/vendeur/${vendeurId}`
-    });
-    
-    // Vérifier si c'est une ApiError avec un status
-    if (error.status) {
-      if (error.status === 404) {
-        // Pas de boutique trouvée - c'est normal pour un nouveau vendeur
-        return {
-          success: false,
-          message: 'Aucune boutique trouvée pour ce vendeur',
-          boutiques: []
-        };
-      } else if (error.status === 401) {
-        throw new Error('Non autorisé. Veuillez vous reconnecter.');
-      } else if (error.status === 500) {
-        throw new Error('Erreur serveur. Veuillez réessayer plus tard.');
-      }
+    console.error('Erreur lors de la récupération des boutiques:', error);
+
+    if (error.status === 401) {
+      throw new Error('Non autorisé. Veuillez vous reconnecter.');
     }
-    
-    // Fallback pour les autres erreurs
+    if (error.status === 500) {
+      throw new Error('Erreur serveur. Veuillez réessayer plus tard.');
+    }
+
     throw new Error('Impossible de récupérer les informations des boutiques.');
   }
 }
@@ -367,6 +313,9 @@ export async function creerBoutique(data: CreerBoutiqueData): Promise<CreerBouti
     // Vérifier si c'est une ApiError avec un status
     if (error.status) {
       if (error.status === 400) {
+        if (error.response?.code === 'LIMITE_BOUTIQUES' && error.response?.message) {
+          throw new Error(error.response.message);
+        }
         throw new Error('Données invalides. Veuillez vérifier vos informations.');
       } else if (error.status === 401) {
         throw new Error('Non autorisé. Veuillez vous reconnecter.');
