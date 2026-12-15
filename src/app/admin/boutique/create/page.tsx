@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { BoutiqueStep } from '@/components/onboarding/BoutiqueStep';
 import { getMesBoutiques, type BoutiqueData } from '@/lib/services/auth';
+import { choisirBoutiqueActive } from '@/lib/utils/boutique-active';
 
 type Etat =
   | { statut: 'chargement' }
   | { statut: 'formulaire' }
-  | { statut: 'limite'; limite: number; derniere: BoutiqueData | null }
+  | { statut: 'limite'; limite: number; retour: BoutiqueData | null }
   | { statut: 'erreur'; message: string };
 
 export default function CreateBoutiquePage() {
@@ -34,7 +35,14 @@ export default function CreateBoutiquePage() {
           return;
         }
         if (reponse.limite && boutiques.length >= reponse.limite) {
-          setEtat({ statut: 'limite', limite: reponse.limite, derniere: boutiques[0] ?? null });
+          // Retour vers la dernière boutique utilisée, à défaut la première
+          let idMemorise: number | null = null;
+          try {
+            idMemorise = (JSON.parse(localStorage.getItem('admin_boutique') ?? 'null') as { id?: number } | null)?.id ?? null;
+          } catch {
+            idMemorise = null;
+          }
+          setEtat({ statut: 'limite', limite: reponse.limite, retour: choisirBoutiqueActive(boutiques, null, idMemorise) });
           return;
         }
         setEtat({ statut: 'formulaire' });
@@ -71,7 +79,7 @@ export default function CreateBoutiquePage() {
             </p>
             <button
               type="button"
-              onClick={() => router.push(etat.derniere ? `/admin/${etat.derniere.slug}` : '/admin/login')}
+              onClick={() => router.push(etat.retour ? `/admin/${etat.retour.slug}` : '/admin/login')}
               className="mt-5 rounded-lg bg-black px-4 py-3 text-sm font-medium text-white hover:bg-gray-800"
             >
               Retour au tableau de bord

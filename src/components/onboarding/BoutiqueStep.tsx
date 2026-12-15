@@ -63,6 +63,20 @@ export const BoutiqueStep = ({ mode = 'onboarding' }: BoutiqueStepProps) => {
     }
   }, [user, estAjout]);
 
+  // Annuler : retour à la page précédente, ou au tableau de bord si la page a été ouverte directement
+  const annuler = () => {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+    try {
+      const slug = (JSON.parse(localStorage.getItem('admin_boutique') ?? 'null') as { slug?: string } | null)?.slug;
+      router.push(slug ? `/admin/${slug}` : '/admin/login');
+    } catch {
+      router.push('/admin/login');
+    }
+  };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     const nextValue =
@@ -279,7 +293,7 @@ export const BoutiqueStep = ({ mode = 'onboarding' }: BoutiqueStepProps) => {
           {estAjout && (
             <button
               type="button"
-              onClick={() => router.back()}
+              onClick={annuler}
               className="flex w-full items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
               Annuler

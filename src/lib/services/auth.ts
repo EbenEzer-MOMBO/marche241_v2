@@ -249,7 +249,23 @@ export async function verifierCode(data: VerifierCodeData): Promise<VerifierCode
     // L'API renvoie directement le jeton et les boutiques du vendeur (hasBoutique, boutique, boutiques) :
     // le jeton n'est pas encore stocké ici, une route protégée ne pourrait pas être appelée.
     const response = await api.post<VerifierCodeResponse>('/vendeurs/verification', data);
-    
+
+    // API plus ancienne (sans hasBoutique/boutiques) : lecture classique, avec le jeton passé
+    // explicitement car il n'est pas encore stocké.
+    if (response.hasBoutique === undefined && response.token && response.vendeur?.id) {
+      try {
+        const liste = await api.get<{ boutiques?: BoutiqueData[] }>(`/boutiques/vendeur/${response.vendeur.id}`, {
+          headers: { Authorization: `Bearer ${response.token}` },
+        });
+        const boutiques = liste.boutiques ?? [];
+        response.boutiques = boutiques;
+        response.hasBoutique = boutiques.length > 0;
+        response.boutique = boutiques[0];
+      } catch {
+        response.hasBoutique = false;
+      }
+    }
+
     return response;
   } catch (error: any) {
     console.error('Erreur lors de la vérification du code:', error);

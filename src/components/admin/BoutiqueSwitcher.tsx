@@ -34,6 +34,8 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
   const router = useRouter();
   const pathname = usePathname();
   const conteneur = useRef<HTMLDivElement>(null);
+  const declencheur = useRef<HTMLButtonElement>(null);
+  const boutiqueActive = useRef<HTMLButtonElement>(null);
   const [ouvert, setOuvert] = useState(false);
   const [boutiques, setBoutiques] = useState<BoutiqueData[] | null>(null);
   const [limite, setLimite] = useState<number | null>(null);
@@ -57,7 +59,10 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
       }
     };
     const fermerEchap = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOuvert(false);
+      if (e.key === 'Escape') {
+        setOuvert(false);
+        declencheur.current?.focus();
+      }
     };
     document.addEventListener('mousedown', fermerSiExterieur);
     document.addEventListener('keydown', fermerEchap);
@@ -66,6 +71,13 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
       document.removeEventListener('keydown', fermerEchap);
     };
   }, [ouvert]);
+
+  // Focus sur la boutique active (ou le premier élément) quand la liste est affichée
+  useEffect(() => {
+    if (ouvert && boutiques) {
+      boutiqueActive.current?.focus();
+    }
+  }, [ouvert, boutiques]);
 
   const choisir = (cible: BoutiqueData) => {
     setOuvert(false);
@@ -81,13 +93,14 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
     // Pas de `relative` : le panneau se positionne par rapport au bloc parent (ligne du sélecteur dans la sidebar)
     <div ref={conteneur}>
       <button
+        ref={declencheur}
         type="button"
         onClick={() => {
           // Liste rechargée à chaque ouverture : une boutique a pu être créée ou renommée entre-temps
           if (!ouvert) charger();
           setOuvert(!ouvert);
         }}
-        aria-haspopup="listbox"
+        aria-haspopup="dialog"
         aria-expanded={ouvert}
         aria-label="Changer de boutique"
         title="Changer de boutique"
@@ -127,13 +140,15 @@ export default function BoutiqueSwitcher({ boutique, isCollapsed = false }: Bout
           )}
 
           {boutiques && (
-            <ul role="listbox" aria-label="Boutiques" className="max-h-72 space-y-0.5 overflow-y-auto">
+            <ul aria-label="Boutiques" className="max-h-72 space-y-0.5 overflow-y-auto">
               {boutiques.map((b) => {
                 const active = b.id === boutique.id;
                 return (
-                  <li key={b.id} role="option" aria-selected={active}>
+                  <li key={b.id}>
                     <button
+                      ref={active ? boutiqueActive : undefined}
                       type="button"
+                      aria-current={active ? 'true' : undefined}
                       onClick={() => choisir(b)}
                       className={`flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors ${
                         active ? 'bg-gray-100' : 'hover:bg-gray-50'
