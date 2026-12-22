@@ -199,3 +199,16 @@ export async function verifierPaiementEnBoucle(
 }
 
 export type { PaiementMobileData, PaiementMobileResponse, PaiementVisaData, PaiementVisaResponse, VerificationPaiementResponse };
+
+/**
+ * Moov Money est retiré 2 h par l'API après une panne du push USSD.
+ * En cas d'échec de lecture, on le propose : l'API refuse de toute façon s'il est coupé.
+ */
+export async function moovEstDisponible(): Promise<boolean> {
+  try {
+    const reponse = await api.get<{ success: boolean; moov?: { disponible: boolean } }>('/paiements/disponibilite');
+    return reponse.moov?.disponible !== false;
+  } catch {
+    return true;
+  }
+}
