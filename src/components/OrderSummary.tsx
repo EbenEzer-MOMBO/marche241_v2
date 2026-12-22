@@ -9,6 +9,7 @@ import { formatPrice } from '@/lib/utils';
 import { getPrixUnitairePanier, getSousTotalLignePanier } from '@/lib/utils/panier-pricing';
 import { BoutiqueConfig } from '@/lib/boutiques';
 import { usePanier } from '@/hooks/usePanier';
+import { useMoovDisponible } from '@/hooks/useMoovDisponible';
 import { useToast } from '@/hooks/useToast';
 import { creerCommande, CreerCommandeData } from '@/lib/services/commandes';
 import { getBoutiqueById } from '@/lib/services/boutiques';
@@ -511,6 +512,18 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
     }
   };
 
+  const { moovDisponible, actualiserMoov } = useMoovDisponible();
+  const messageMoovCoupe = 'Moov Money est momentanément indisponible. Choisissez Airtel Money ou la carte bancaire.';
+
+  // Moov coupé alors qu'il était sélectionné : on retire la sélection
+  useEffect(() => {
+    if (!moovDisponible && selectedPayment === 'moov') {
+      setSelectedPayment(null);
+      setPaymentPhone('');
+      setPaymentPhoneError('');
+    }
+  }, [moovDisponible, selectedPayment]);
+
   const handlePaymentChange = (payment: PaymentMethod) => {
     setSelectedPayment(payment);
     // Réinitialiser le numéro de téléphone et l'erreur quand on change de mode de paiement
@@ -639,7 +652,20 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
         }
       }
 
-      const commande = await creerCommande(commandeData, turnstileToken || undefined);
+      // Relire avant de créer la commande : évite une commande orpheline si Moov vient d'être coupé
+      if (selectedPayment === 'moov' && !(await actualiserMoov())) {
+        error(messageMoovCoupe);
+        setIsSubmitting(false);
+        return;
+      }
+
+      const commande = await creerCommande(commandeData, turnstileToken || undefined).finally(() => {
+        // Le jeton captcha ne sert qu'une fois : en redemander un, sinon tout nouvel essai est refusé
+        if (widgetIdRef.current) {
+          (window as any).turnstile?.reset(widgetIdRef.current);
+          setTurnstileToken(null);
+        }
+      });
 
       console.log('Données de la commande:', commandeData);
 
@@ -926,7 +952,9 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
 
     } catch (err) {
       console.error('Erreur lors de la création de la commande:', err);
-      error('Erreur lors du processus de commande. Veuillez réessayer.');
+      // Le push qui échoue est aussi celui qui coupe Moov : le dire au client plutôt qu'un message générique
+      const moovCoupe = selectedPayment === 'moov' && !(await actualiserMoov());
+      error(moovCoupe ? messageMoovCoupe : 'Erreur lors du processus de commande. Veuillez réessayer.');
       // Ajouter un délai de 3 secondes avant de réinitialiser les états
       setTimeout(() => {
         setIsSubmitting(false);
@@ -1311,18 +1339,20 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {PAYMENT_METHOD_OPTIONS.map((method) => {
                 const isSelected = selectedPayment === method.id;
+                const indisponible = method.id === 'moov' && !moovDisponible;
                 return (
                   <button
                     key={method.id}
                     type="button"
                     onClick={() => handlePaymentChange(method.id)}
-                    className="relative flex flex-col items-center gap-2 rounded-[9px] border-[1.5px] p-4 text-center transition-colors"
+                    disabled={indisponible}
+                    className="relative flex flex-col items-center gap-2 rounded-[9px] border-[1.5px] p-4 text-center transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                     style={{
                       borderColor: isSelected ? 'var(--color-shop-primary)' : '#e0ded9',
                       backgroundColor: isSelected ? 'var(--shop-primary-tint)' : '#fff',
                     }}
                     aria-pressed={isSelected}
-                    aria-label={method.alt}
+                    aria-label={indisponible ? `${method.alt} (indisponible)` : method.alt}
                   >
                     {isSelected && (
                       <CheckCircle
@@ -1342,8 +1372,8 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
                     <span className="text-sm font-semibold text-[#17181a]">
                       {method.label}
                     </span>
-                    {method.subtitle ? (
-                      <span className="text-[11px] text-[#8b8f95]">{method.subtitle}</span>
+                    {method.subtitle || indisponible ? (
+                      <span className="text-[11px] text-[#8b8f95]">{indisponible ? 'Momentanément indisponible' : method.subtitle}</span>
                     ) : null}
                   </button>
                 );

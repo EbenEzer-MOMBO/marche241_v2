@@ -51,6 +51,7 @@ import { uploadImage } from '@/lib/services/upload';
 import { verifierPaiementEnBoucle } from '@/lib/services/paiements';
 import { MobileMoneyOperator, msisdnPlaceholder, normalizeMsisdnInput, validateMsisdn } from '@/lib/utils/mobileMoneyMsisdn';
 import PaymentCountdown from '@/components/ui/PaymentCountdown';
+import { useMoovDisponible } from '@/hooks/useMoovDisponible';
 import AdPreview from './AdPreview';
 import AudienceFields from './AudienceFields';
 import TypePubSelector from './TypePubSelector';
@@ -687,6 +688,9 @@ export default function BoostWizard({
   };
 
   // ---------------------------------------------------------------- paiement
+  const { moovDisponible, actualiserMoov } = useMoovDisponible();
+  // Moov coupé alors qu'il était choisi : repasser sur Airtel
+  if (!moovDisponible && operateur === 'moov') setOperateur('airtel');
   const erreurMsisdn = modePaiement === 'mobile' ? validateMsisdn(msisdn, operateur) : '';
   const peutPayer = modePaiement === 'carte' || (msisdn.length === 9 && !erreurMsisdn);
 
@@ -716,6 +720,8 @@ export default function BoostWizard({
     } catch (err) {
       setCompteARebours(false);
       if (!annulation.current.cancelled) erreur(messageErreur(err, 'Paiement impossible'));
+      // Un push Moov en échec coupe l'opérateur : mettre le choix à jour
+      if (modePaiement === 'mobile' && operateur === 'moov') void actualiserMoov();
     } finally {
       setPaiementEnCours(false);
     }
@@ -1164,13 +1170,14 @@ export default function BoostWizard({
                       <button
                         key={libelle}
                         type="button"
+                        disabled={op === 'moov' && !moovDisponible}
                         onClick={() => {
                           setModePaiement(mode);
                           if (op) setOperateur(op);
                         }}
-                        className={`rounded-lg border px-2 py-2.5 text-xs sm:text-sm font-medium ${actif ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-gray-700'}`}
+                        className={`disabled:cursor-not-allowed disabled:opacity-50 rounded-lg border px-2 py-2.5 text-xs sm:text-sm font-medium ${actif ? 'border-black bg-black text-white' : 'border-gray-300 bg-white text-gray-700'}`}
                       >
-                        {libelle}
+                        {op === 'moov' && !moovDisponible ? 'Moov indisponible' : libelle}
                       </button>
                     );
                   })}
