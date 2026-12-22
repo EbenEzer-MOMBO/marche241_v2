@@ -659,7 +659,13 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
         return;
       }
 
-      const commande = await creerCommande(commandeData, turnstileToken || undefined);
+      const commande = await creerCommande(commandeData, turnstileToken || undefined).finally(() => {
+        // Le jeton captcha ne sert qu'une fois : en redemander un, sinon tout nouvel essai est refusé
+        if (widgetIdRef.current) {
+          (window as any).turnstile?.reset(widgetIdRef.current);
+          setTurnstileToken(null);
+        }
+      });
 
       console.log('Données de la commande:', commandeData);
 
