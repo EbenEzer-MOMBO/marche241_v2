@@ -25,6 +25,38 @@ function urlBase64ToUint8Array(base64String: string): BufferSource {
 }
 
 /**
+ * Enregistre le service worker et attend qu'il soit actif : `pushManager.subscribe()`
+ * échoue sur Chrome tant qu'aucun service worker n'est activé.
+ */
+async function getActiveRegistration(): Promise<ServiceWorkerRegistration> {
+  const registration = await navigator.serviceWorker.register('/sw.js');
+  if (registration.active) {
+    return registration;
+  }
+
+  const worker = registration.installing ?? registration.waiting;
+  if (!worker) {
+    throw new Error("Le service de notifications n'a pas pu démarrer");
+  }
+
+  await new Promise<void>((resolve, reject) => {
+    const checkState = () => {
+      if (worker.state === 'activated') {
+        worker.removeEventListener('statechange', checkState);
+        resolve();
+      } else if (worker.state === 'redundant') {
+        worker.removeEventListener('statechange', checkState);
+        reject(new Error("Le service de notifications n'a pas pu démarrer"));
+      }
+    };
+    worker.addEventListener('statechange', checkState);
+    checkState();
+  });
+
+  return registration;
+}
+
+/**
  * Gère l'abonnement du vendeur connecté aux notifications push web (VAPID).
  * Ne fait rien côté SSR ni sur les navigateurs sans support Push API.
  */
@@ -82,7 +114,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
         return false;
       }
 
-      const registration = await navigator.serviceWorker.register('/sw.js');
+      const registration = await getActiveRegistration();
       const publicKey = await getVapidPublicKey();
 
       const subscription = await registration.pushManager.subscribe({
@@ -95,10 +127,16 @@ export function usePushNotifications(): UsePushNotificationsReturn {
         throw new Error("Abonnement push incomplet (clés manquantes)");
       }
 
-      await subscribeToPush({
-        endpoint: subscription.endpoint,
-        keys: { p256dh: rawKeys.p256dh, auth: rawKeys.auth },
-      });
+      try {
+        await subscribeToPush({
+          endpoint: subscription.endpoint,
+          keys: { p256dh: rawKeys.p256dh, auth: rawKeys.auth },
+        });
+      } catch (err) {
+        // Sans enregistrement côté API, l'interface afficherait à tort « activé » au rechargement
+        await subscription.unsubscribe().catch(() => false);
+        throw err;
+      }
 
       setIsSubscribed(true);
       return true;
@@ -120,8 +158,8 @@ export function usePushNotifications(): UsePushNotificationsReturn {
     setError(null);
 
     try {
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.getSubscription();
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      const subscription = await registration?.pushManager.getSubscription();
 
       if (subscription) {
         await unsubscribeFromPush(subscription.endpoint);
