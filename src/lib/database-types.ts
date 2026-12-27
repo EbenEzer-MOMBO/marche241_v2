@@ -289,6 +289,7 @@ export interface Transaction {
   commande_id: number; // NULL en base pour une transaction de boost ou de publicité (boost_id / publicite_id renseigné)
   boost_id?: number | null; // Boost publicitaire payé (type_paiement = 'boost')
   publicite_id?: number | null; // Publicité interne payée (type_paiement = 'publicite')
+  campagne_achat_id?: number | null; // Pack de crédits d'envoi payé (type_paiement = 'campagne')
   reference_transaction: string; // Référence unique de la transaction
   montant: number; // Montant en centimes
   methode_paiement: MethodePaiement;
@@ -1149,4 +1150,76 @@ export interface AssetMarque {
   formats: string;
   dimensions_conseillees: string | null;
   updated_at: Date;
+}
+
+// ============================================================================
+// Campagnes e-mail et WhatsApp des vendeurs (migration 051)
+// ============================================================================
+
+export type CanalCampagne = 'email' | 'whatsapp';
+export type StatutCampagne = 'brouillon' | 'en_validation' | 'refusee' | 'en_cours' | 'terminee' | 'annulee';
+export type AudienceCampagne = 'tous' | 'acheteurs' | 'importes';
+
+export interface Campagne {
+  id: number;
+  boutique_id: number;
+  vendeur_id: number;
+  canal: CanalCampagne;
+  statut: StatutCampagne;
+  objet: string | null; // E-mail uniquement
+  message: string;
+  image_url: string | null; // E-mail uniquement
+  texte_bouton: string | null;
+  produit_id: number | null; // Destination du bouton ; NULL = la boutique
+  audience: AudienceCampagne;
+  envoyer_apres: Date | string | null; // Envoi programmé ; NULL = dès la validation
+  nb_destinataires: number;
+  nb_envoyes: number; // Calculé depuis campagne_envois
+  nb_non_envoyes: number; // Échecs, désinscrits et annulés : crédits rendus
+  consentement_atteste_le: Date | string | null;
+  note_revue: string | null;
+  valide_par: string | null;
+  date_soumission: Date | string | null;
+  date_validation: Date | string | null;
+  date_cloture: Date | string | null;
+  date_creation: Date | string;
+  date_modification: Date | string;
+  // Jointures
+  boutique_nom?: string;
+  boutique_slug?: string;
+  boutique_logo?: string | null;
+  vendeur_nom?: string | null;
+  vendeur_email?: string | null;
+  produit_nom?: string | null;
+}
+
+export interface CampagneContact {
+  id: number;
+  boutique_id: number;
+  nom: string | null;
+  email: string | null;
+  telephone: string | null; // 241XXXXXXXXX, sans « + »
+  date_creation: Date | string;
+}
+
+export interface SoldeCampagnes {
+  emails: number;
+  whatsapp: number;
+}
+
+export interface PackCampagne {
+  code: string;
+  nom: string;
+  emails: number;
+  whatsapp: number;
+  prix_fcfa: number;
+}
+
+export interface CampagneParametres {
+  ouvert_a_tous: boolean; // false : seules les boutiques ayant déjà reçu des crédits ont accès
+  kill_switch: boolean; // suspend les envois et les nouvelles soumissions
+  whatsapp_actif: boolean; // à activer une fois le template Meta « campagne_boutique » approuvé
+  email_max_par_jour: number;
+  whatsapp_max_par_jour: number;
+  packs: PackCampagne[];
 }

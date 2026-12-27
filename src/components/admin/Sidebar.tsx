@@ -29,6 +29,7 @@ import {
   BadgeCheck,
   Ticket,
   Megaphone,
+  Send,
   Star
 } from 'lucide-react';
 import { useToast } from '@/hooks/useToast';
@@ -151,6 +152,12 @@ export default function Sidebar({ boutique, isMobileMenuOpen = false, onToggleMo
       current: pathname.includes('/boost'),
       special: true,
       nouveau: !guidePublicite.vue
+    },
+    {
+      name: 'Campagnes',
+      href: `/admin/${boutique.slug}/campagnes`,
+      icon: Send,
+      current: pathname.startsWith(`/admin/${boutique.slug}/campagnes`)
     },
     {
       name: 'Frais livraison',
