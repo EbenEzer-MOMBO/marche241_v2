@@ -394,9 +394,14 @@ export function OrderSummary({ boutiqueConfig, boutiqueId, boutiqueTelephone, bo
   const getAcompteTotalToPay = () => getAcompteMontant() + getAcompteTransactionFee();
   const getAcompteRestant = () => Math.max(0, subtotal + deliveryFee - getAcompteMontant());
 
+  // L'API reconnaît un billet à `variants.type` seul : ne plafonner que dans ce cas, pour que le
+  // montant payé corresponde toujours à celui qu'elle attend
+  const isTicketOnlyCart =
+    panier.length > 0 && panier.every((item) => item.produit.variants?.type === 'evenement');
+
   // Frais de service sur la totalité de la commande (marge plafonnée par billet pour un événement)
   const getFullTransactionFee = () =>
-    isEventOnlyCart
+    isTicketOnlyCart
       ? fraisServiceBillets(
           panier.map((item) => ({ prix: getPrixUnitairePanier(item), quantite: item.quantite })),
           tauxMarge
