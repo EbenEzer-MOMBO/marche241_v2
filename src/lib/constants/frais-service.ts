@@ -22,10 +22,36 @@ export const normaliserTauxMarge = (taux: unknown): number => {
 export const fraisService = (montant: number, taux: number): number =>
   Math.round((montant * taux) / 100);
 
+/** Marge maximale par billet d'événement au taux standard (atteinte à partir de 100 000 FCFA). */
+export const PLAFOND_MARGE_BILLET = 10_000;
+
+/** Frais de service d'un billet : plafonnés au taux standard, jamais pour une marge personnalisée. */
+export const fraisServiceBillet = (prix: number, taux: number): number =>
+  taux === TAUX_MARGE_DEFAUT
+    ? Math.min(fraisService(prix, taux), PLAFOND_MARGE_BILLET)
+    : fraisService(prix, taux);
+
+/**
+ * Frais de service d'un panier de billets. Sans billet plafonné, le calcul porte sur le total,
+ * comme pour les autres commandes (cf. margePlafonneeBillets côté API).
+ */
+export const fraisServiceBillets = (
+  billets: Array<{ prix: number; quantite: number }>,
+  taux: number
+): number =>
+  billets.some(({ prix }) => fraisServiceBillet(prix, taux) < fraisService(prix, taux))
+    ? billets.reduce((total, { prix, quantite }) => total + fraisServiceBillet(prix, taux) * quantite, 0)
+    : fraisService(billets.reduce((total, { prix, quantite }) => total + prix * quantite, 0), taux);
+
 /** Montant payé par l'acheteur pour un prix vendeur donné. */
 export const prixAvecFraisService = (montant: number, taux: number): number =>
   montant + fraisService(montant, taux);
 
-/** Montant revenant au vendeur à partir d'un montant encaissé (frais de service inclus). */
-export const montantNetVendeur = (montantBrut: number, taux: number): number =>
-  Math.round((montantBrut * 100) / (100 + taux));
+/**
+ * Montant revenant au vendeur à partir d'un montant encaissé (frais de service inclus).
+ * `margePlafonnee` est la marge en FCFA figée sur la commande quand un billet atteint le plafond.
+ */
+export const montantNetVendeur = (montantBrut: number, taux: number, margePlafonnee?: number | null): number =>
+  margePlafonnee == null
+    ? Math.round((montantBrut * 100) / (100 + taux))
+    : Math.max(0, montantBrut - margePlafonnee);

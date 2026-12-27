@@ -30,8 +30,8 @@ interface Transaction {
   date_confirmation?: string | null;
   date_modification?: string;
   notes?: string | null;
-  /** Commande liée (renvoyée par GET /transactions/boutique/:id) — porte le taux de marge figé */
-  commande?: { taux_marge?: number } | null;
+  /** Commande liée (renvoyée par GET /transactions/boutique/:id) — porte la marge figée */
+  commande?: { taux_marge?: number; marge_plafonnee?: number | null } | null;
 }
 
 interface TransactionResponse {
