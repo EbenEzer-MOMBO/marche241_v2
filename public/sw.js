@@ -1,45 +1,22 @@
-// Service Worker basique pour Marché241 Admin PWA
-const CACHE_NAME = 'marche241-admin-v1';
-const urlsToCache = [
-  '/admin',
-  '/marche241_Web_without_text-01-01.svg',
-];
+// Service Worker Marché241 : notifications push des vendeurs.
+// Aucun précache ni interception de requêtes : une URL précachée en erreur (l'ancienne
+// entrée '/admin', en 404) fait échouer toute l'installation, donc l'abonnement push.
 
-// Installation du Service Worker
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('Cache ouvert');
-        return cache.addAll(urlsToCache);
-      })
-  );
+self.addEventListener('install', () => {
+  self.skipWaiting();
 });
 
-// Activation du Service Worker
+// Supprime les caches laissés par les versions précédentes
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('Suppression ancien cache:', cacheName);
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
-  );
-});
-
-// Interception des requêtes
-self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        // Retourne depuis le cache si disponible, sinon fetch
-        return response || fetch(event.request);
-      })
+    caches
+      .keys()
+      .then((noms) =>
+        Promise.all(
+          noms.filter((nom) => nom.startsWith('marche241-admin-')).map((nom) => caches.delete(nom))
+        )
+      )
+      .then(() => self.clients.claim())
   );
 });
 
@@ -59,8 +36,7 @@ self.addEventListener('push', (event) => {
   const title = payload.title || 'Marché241';
   const options = {
     body: payload.body,
-    icon: '/marche241_Web_without_text-01-01.svg',
-    badge: '/marche241_Web_without_text-01-01.svg',
+    icon: '/site-logo.png', // PNG : Chrome n'affiche pas les icônes SVG dans les notifications
     data: { url: payload.url || '/' },
   };
 

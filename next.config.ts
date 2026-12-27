@@ -61,6 +61,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
+        // Sans cela, le CDN garde l'ancien service worker plusieurs heures après un déploiement
+        source: '/sw.js',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-cache, max-age=0, must-revalidate',
+          },
+        ],
+      },
+      {
         source: '/sitemap.xml',
         headers: [
           {
