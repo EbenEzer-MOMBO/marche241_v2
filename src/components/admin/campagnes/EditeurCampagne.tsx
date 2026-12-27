@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ImagePlus, Loader2, Mail, MessageCircle, Send, Trash2 } from 'lucide-react';
 import type { AudienceCampagne, Campagne, ProduitDB } from '@/lib/database-types';
@@ -51,6 +50,7 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
   const { boutique, succes, erreur } = ctx;
   const router = useRouter();
   const [form, setForm] = useState<DonneesCampagne>(() => depuisCampagne(brouillon));
+  const [enregistre, setEnregistre] = useState(form);
   const [id, setId] = useState<number | null>(brouillon?.id ?? null);
   const [produits, setProduits] = useState<ProduitDB[]>([]);
   const [accord, setAccord] = useState(false);
@@ -60,7 +60,7 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
 
   useEffect(() => {
     getProduitsParBoutique(boutique.id, { limite: 100 })
-      .then((r) => setProduits(r.donnees ?? []))
+      .then((r) => setProduits((r.donnees ?? []).filter((p) => p.statut === 'actif')))
       .catch(() => setProduits([]));
   }, [boutique.id]);
 
@@ -100,6 +100,7 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
     setErreurs({});
     try {
       const campagne = await enregistrerCampagne(boutique.id, id, form);
+      setEnregistre(form);
       if (!id) {
         setId(campagne.id);
         window.history.replaceState(null, '', `${page}/new?draftId=${campagne.id}`);
@@ -111,6 +112,13 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
     } finally {
       setAction(null);
     }
+  };
+
+  /** Retour à la liste sans perdre le texte : les changements sont gardés en brouillon. */
+  const quitter = () => {
+    const contenuSaisi = form.message.trim() || form.objet?.trim() || form.image_url;
+    if (form === enregistre || (!id && !contenuSaisi)) router.push(page);
+    else void executer('brouillon', () => router.push(page));
   };
 
   const soumettre = () =>
@@ -132,9 +140,9 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
 
   return (
     <div className="mx-auto max-w-5xl">
-      <Link href={page} className="mb-4 -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900">
+      <button type="button" onClick={quitter} disabled={action !== null} className="mb-4 -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900">
         <ArrowLeft className="h-4 w-4" /> Mes campagnes
-      </Link>
+      </button>
 
       {brouillon?.statut === 'refusee' && brouillon.note_revue && (
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">À corriger avant un nouvel envoi : {brouillon.note_revue}</p>
@@ -181,9 +189,9 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
             <p className={`mt-2 text-sm ${nombre > solde ? 'text-red-700' : 'text-gray-600'}`}>
               {formaterNombre(nombre)} message{nombre > 1 ? 's' : ''} à envoyer, {formaterNombre(solde)} crédit{solde > 1 ? 's' : ''} disponible{solde > 1 ? 's' : ''}.{' '}
               {(nombre > solde || nombre === 0) && (
-                <Link href={page} className="font-medium underline">
+                <button type="button" onClick={quitter} disabled={action !== null} className="font-medium underline">
                   {nombre === 0 ? 'Importer des contacts' : 'Ajouter des crédits'}
-                </Link>
+                </button>
               )}
             </p>
           </section>

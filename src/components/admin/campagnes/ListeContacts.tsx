@@ -6,7 +6,7 @@ import type { CampagneContact } from '@/lib/database-types';
 import type { BoostPageContexte } from '@/components/admin/boost/BoostPageShell';
 import { messageErreur } from '@/lib/services/boosts';
 import { getContacts, importerContacts, supprimerContact } from '@/lib/services/campagnes';
-import { lireContacts } from '@/lib/utils/contacts-csv';
+import { decoderFichier, lireContacts } from '@/lib/utils/contacts-csv';
 
 const AFFICHES = 50;
 
@@ -30,7 +30,7 @@ export default function ListeContacts({ ctx, nbClients, onChange }: { ctx: Boost
       });
   }, [boutique.id, erreur, version]);
 
-  const lus = useMemo(() => lireContacts(texte), [texte]);
+  const { contacts: lus, lignesIgnorees } = useMemo(() => lireContacts(texte), [texte]);
   const trouves = useMemo(() => {
     const q = recherche.trim().toLowerCase();
     return (contacts ?? []).filter((c) => !q || [c.nom, c.email, c.telephone].some((v) => v?.toLowerCase().includes(q)));
@@ -99,12 +99,17 @@ export default function ListeContacts({ ctx, nbClients, onChange }: { ctx: Boost
               accept=".csv,.txt,text/csv,text/plain"
               onChange={(e) => {
                 const fichier = e.target.files?.[0];
-                if (fichier) void fichier.text().then(setTexte);
+                if (fichier) void fichier.arrayBuffer().then((octets) => setTexte(decoderFichier(octets)));
                 e.target.value = '';
               }}
               className="mt-1 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-200 file:px-3 file:py-1.5 file:text-sm"
             />
           </label>
+          {lignesIgnorees > 0 && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              {lignesIgnorees} ligne{lignesIgnorees > 1 ? 's' : ''} sans e-mail ni numéro reconnu {lignesIgnorees > 1 ? 'seront ignorées' : 'sera ignorée'}.
+            </p>
+          )}
           <label className="flex items-start gap-2 text-sm text-gray-700">
             <input type="checkbox" checked={accord} onChange={(e) => setAccord(e.target.checked)} className="mt-0.5" />
             Je confirme que ces personnes ont accepté de recevoir mes messages.

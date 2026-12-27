@@ -3,7 +3,7 @@
  * Routes API : /campagnes (cf. marche241-api/src/routes/campagne.routes.ts, docs/CAMPAGNES_VENDEURS.md).
  */
 
-import api from '@/lib/api';
+import api, { ApiError } from '@/lib/api';
 import type { AudienceCampagne, Campagne, CampagneContact, CanalCampagne, PackCampagne, SoldeCampagnes, StatutCampagne } from '@/lib/database-types';
 import type { ContactSaisi } from '@/lib/utils/contacts-csv';
 
@@ -76,11 +76,18 @@ const TAILLE_LOT = 400;
 export async function importerContacts(boutiqueId: number, contacts: ContactSaisi[]): Promise<{ ajoutes: number; ignores: number }> {
   let ajoutes = 0;
   for (let i = 0; i < contacts.length; i += TAILLE_LOT) {
-    const r = await api.post<Reponse<{ ajoutes: number }>>(`/campagnes/boutique/${boutiqueId}/contacts`, {
-      consentement: true,
-      contacts: contacts.slice(i, i + TAILLE_LOT)
-    });
-    ajoutes += verifier(r, 'Import impossible').ajoutes;
+    try {
+      const r = await api.post<Reponse<{ ajoutes: number }>>(`/campagnes/boutique/${boutiqueId}/contacts`, {
+        consentement: true,
+        contacts: contacts.slice(i, i + TAILLE_LOT)
+      });
+      ajoutes += verifier(r, 'Import impossible').ajoutes;
+    } catch (err) {
+      // Lot sans aucune coordonnée valide : les suivants peuvent en contenir
+      if (err instanceof ApiError && err.response?.code === 'CONTACTS_INVALIDES') continue;
+      if (!ajoutes) throw err;
+      throw new Error(`Import interrompu après ${ajoutes} contacts ajoutés. Relancez-le : les doublons seront ignorés.`);
+    }
   }
   return { ajoutes, ignores: contacts.length - ajoutes };
 }
