@@ -61,6 +61,7 @@ interface Commande {
   montant_paye?: number;
   montant_restant?: number;
   taux_marge?: number; // Marge plateforme figée sur la commande (% entier)
+  marge_plafonnee?: number | null; // Marge totale en FCFA si un billet atteint le plafond
   articles?: any[];
   transactions?: Transaction[];
 }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { X, ArrowLeft, ArrowRight, Check, Upload, Plus, Trash2, Lock, Ticket } from 'lucide-react';
 import Image from 'next/image';
 import { ProductCategory } from '@/lib/constants/product-categories';
-import { normaliserTauxMarge, prixAvecFraisService } from '@/lib/constants/frais-service';
+import { fraisServiceBillet, normaliserTauxMarge, PLAFOND_MARGE_BILLET } from '@/lib/constants/frais-service';
 import {
   ChampParticipant,
   LIBELLES_CHAMP_PARTICIPANT,
@@ -654,8 +654,12 @@ export function EventProductForm({
             </div>
             {prixEffectif > 0 && (
               <p className="mt-3 text-xs text-gray-500">
-                Prix affiché : <span className="font-medium text-gray-700">{formatFcfa(prixAvecFraisService(prixEffectif, tauxMarge))}</span>{' '}
-                (frais de service {tauxMarge} % inclus)
+                Prix affiché : <span className="font-medium text-gray-700">{formatFcfa(prixEffectif + fraisServiceBillet(prixEffectif, tauxMarge))}</span>{' '}
+                (frais de service{' '}
+                {fraisServiceBillet(prixEffectif, tauxMarge) === PLAFOND_MARGE_BILLET && tauxMarge === 10
+                  ? `plafonnés à ${formatFcfa(PLAFOND_MARGE_BILLET)}`
+                  : `${tauxMarge} %`}{' '}
+                inclus)
               </p>
             )}
           </div>

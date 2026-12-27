@@ -34,7 +34,11 @@ import {
 
 /** Part vendeur d'une transaction : son montant inclut les frais de service au taux de sa commande */
 const netVendeurTransaction = (transaction: Transaction): number =>
-  montantNetVendeur(transaction.montant, normaliserTauxMarge(transaction.commande?.taux_marge));
+  montantNetVendeur(
+    transaction.montant,
+    normaliserTauxMarge(transaction.commande?.taux_marge),
+    transaction.commande
+  );
 
 const sommeNetVendeur = (transactions: Transaction[]): number =>
   transactions.reduce((somme, transaction) => somme + netVendeurTransaction(transaction), 0);
