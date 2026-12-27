@@ -117,6 +117,7 @@ export function usePushNotifications(): UsePushNotificationsReturn {
       const registration = await getActiveRegistration();
       const publicKey = await getVapidPublicKey();
 
+      const existingSubscription = await registration.pushManager.getSubscription();
       const subscription = await registration.pushManager.subscribe({
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(publicKey),
@@ -134,7 +135,10 @@ export function usePushNotifications(): UsePushNotificationsReturn {
         });
       } catch (err) {
         // Sans enregistrement côté API, l'interface afficherait à tort « activé » au rechargement
-        await subscription.unsubscribe().catch(() => false);
+        // (un abonnement antérieur, activé depuis un autre onglet, est conservé)
+        if (!existingSubscription) {
+          await subscription.unsubscribe().catch(() => false);
+        }
         throw err;
       }
 
