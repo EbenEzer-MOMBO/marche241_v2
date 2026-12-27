@@ -37,7 +37,7 @@ const netVendeurTransaction = (transaction: Transaction): number =>
   montantNetVendeur(
     transaction.montant,
     normaliserTauxMarge(transaction.commande?.taux_marge),
-    transaction.commande?.marge_plafonnee
+    transaction.commande
   );
 
 const sommeNetVendeur = (transactions: Transaction[]): number =>

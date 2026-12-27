@@ -18,6 +18,9 @@ test('fraisServiceBillets : mêmes montants que margePlafonneeBillets côté API
 });
 
 test('montantNetVendeur : la marge plafonnée laisse au vendeur son prix entier', () => {
-  assert.equal(montantNetVendeur(140_000, 10, 10_000), 130_000);
+  const commande = { marge_plafonnee: 10_000, total: 130_000 };
+
+  assert.equal(montantNetVendeur(140_000, 10, commande), 130_000);
+  assert.equal(montantNetVendeur(70_000, 10, commande) * 2, 130_000);
   assert.equal(montantNetVendeur(27_500, 10, null), 25_000);
 });

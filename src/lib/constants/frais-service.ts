@@ -49,9 +49,18 @@ export const prixAvecFraisService = (montant: number, taux: number): number =>
 
 /**
  * Montant revenant au vendeur à partir d'un montant encaissé (frais de service inclus).
- * `margePlafonnee` est la marge en FCFA figée sur la commande quand un billet atteint le plafond.
+ * Quand un billet atteint le plafond, la marge en FCFA figée sur la commande est répartie au prorata
+ * de l'encaissement, pour ne compter qu'une fois si la commande est payée en plusieurs transactions.
  */
-export const montantNetVendeur = (montantBrut: number, taux: number, margePlafonnee?: number | null): number =>
-  margePlafonnee == null
-    ? Math.round((montantBrut * 100) / (100 + taux))
-    : Math.max(0, montantBrut - margePlafonnee);
+export const montantNetVendeur = (
+  montantBrut: number,
+  taux: number,
+  commande?: { marge_plafonnee?: number | null; total?: number } | null
+): number => {
+  const marge = Number(commande?.marge_plafonnee) || 0;
+  const total = Number(commande?.total) || 0;
+
+  return marge > 0 && total > 0
+    ? Math.round((montantBrut * total) / (total + marge))
+    : Math.round((montantBrut * 100) / (100 + taux));
+};
