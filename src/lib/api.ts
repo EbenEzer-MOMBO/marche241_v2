@@ -182,9 +182,10 @@ let generationCacheGet = 0;
 
 /**
  * Invalide le cache des GET après une écriture (POST/PUT/PATCH/DELETE) : sinon une lecture
- * faite juste avant (ex. panier vide avant l'ajout) serait resservie pendant 2 s.
+ * faite juste avant (ex. panier vide avant l'ajout) serait resservie pendant 2 s. À appeler aussi après
+ * une vérification de paiement, une GET qui modifie des données côté serveur.
  */
-function invaliderCacheGet(): void {
+export function invaliderCacheGet(): void {
   generationCacheGet += 1;
   recentGetResults.clear();
   inflightGetRequests.clear();
