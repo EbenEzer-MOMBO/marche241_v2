@@ -72,7 +72,7 @@ function Detail({ ctx }: { ctx: BoostPageContexte }) {
           : 'Envoi terminé.';
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <Link href={page} className="mb-4 -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900">
         <ArrowLeft className="h-4 w-4" /> Mes campagnes
       </Link>
@@ -90,7 +90,7 @@ function Detail({ ctx }: { ctx: BoostPageContexte }) {
               </div>
             </div>
           )}
-          <dl className="mt-4 space-y-2 text-sm">
+          <dl className="mt-5 grid grid-cols-2 gap-4 text-sm xl:grid-cols-3">
             {(
               [
                 ['Canal', LIBELLES_CANAL[c.canal]],
@@ -101,9 +101,9 @@ function Detail({ ctx }: { ctx: BoostPageContexte }) {
                 ...(c.date_soumission ? [['Transmise le', formaterDate(c.date_soumission)]] : [])
               ] as string[][]
             ).map(([libelle, valeur]) => (
-              <div key={libelle} className="flex justify-between gap-3">
+              <div key={libelle} className="min-w-0">
                 <dt className="text-gray-500">{libelle}</dt>
-                <dd className="text-right font-medium text-gray-900">{valeur}</dd>
+                <dd className="mt-0.5 break-words font-medium text-gray-900">{valeur}</dd>
               </div>
             ))}
           </dl>

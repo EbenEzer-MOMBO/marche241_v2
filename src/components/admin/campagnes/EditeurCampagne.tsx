@@ -139,7 +139,7 @@ export default function EditeurCampagne({ ctx, tableau, brouillon }: { ctx: Boos
   };
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div>
       <button type="button" onClick={quitter} disabled={action !== null} className="mb-4 -ml-2 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900">
         <ArrowLeft className="h-4 w-4" /> Mes campagnes
       </button>
