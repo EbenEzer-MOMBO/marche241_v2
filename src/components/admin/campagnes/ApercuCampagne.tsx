@@ -25,7 +25,7 @@ export default function ApercuCampagne({
       <div className="rounded-xl bg-[#efe7dd] p-4">
         <div className="max-w-sm overflow-hidden rounded-lg bg-white text-sm text-gray-900 shadow-sm">
           <div className="space-y-2 break-words p-3">
-            <p>Bonjour, un message de {boutiqueNom}, boutique présente sur Marché 241 :</p>
+            <p>La boutique {boutiqueNom} vous écrit 👋</p>
             <p>{texte.replace(/\s+/g, ' ')}</p>
             <p>Pour ne plus recevoir ces messages, répondez STOP.</p>
           </div>
