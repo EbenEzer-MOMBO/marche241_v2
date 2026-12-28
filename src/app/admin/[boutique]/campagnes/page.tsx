@@ -66,7 +66,7 @@ function Contenu({ ctx }: { ctx: BoostPageContexte }) {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="space-y-5">
       {acces.suspendu && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">Les envois sont momentanément suspendus. Vos brouillons et vos crédits sont conservés.</p>}
 
       {!acces.whatsapp_actif && <p className="rounded-lg bg-gray-100 px-3 py-2 text-sm text-gray-700">L’envoi par WhatsApp ouvre bientôt. Vos crédits WhatsApp restent disponibles jusque-là.</p>}
